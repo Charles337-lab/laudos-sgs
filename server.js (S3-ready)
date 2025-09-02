@@ -1,0 +1,82 @@
+require('dotenv').config();
+const express = require('express');
+const multer = require('multer');
+const AWS = require('aws-sdk');
+const PDFDocument = require('pdfkit');
+const { v4: uuidv4 } = require('uuid');
+
+const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('frontend'));
+
+const s3 = new AWS.S3({
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  region: process.env.AWS_REGION,
+});
+const BUCKET = process.env.AWS_BUCKET_NAME;
+
+const upload = multer({ storage: multer.memoryStorage() });
+
+async function uploadToS3(buffer, key, contentType) {
+  const params = { Bucket: BUCKET, Key: key, Body: buffer, ContentType: contentType, ACL: 'public-read' };
+  return s3.upload(params).promise();
+}
+
+app.post('/submit', upload.array('photos', 10), async (req, res) => {
+  try {
+    const form = req.body;
+    const files = req.files;
+    const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const buffers = [];
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', async () => {
+      const pdfBuffer = Buffer.concat(buffers);
+      const pdfKey = `reports/laudo-${uuidv4()}.pdf`;
+      const uploadedPdf = await uploadToS3(pdfBuffer, pdfKey, 'application/pdf');
+
+      const photoLinks = [];
+      if (files && files.length > 0) {
+        for (const f of files) {
+          const ext = (f.originalname.split('.').pop() || 'jpg').split('?')[0];
+          const photoKey = `photos/${Date.now()}-${uuidv4()}.${ext}`;
+          const up = await uploadToS3(f.buffer, photoKey, f.mimetype || 'image/jpeg');
+          photoLinks.push(up.Location);
+        }
+      }
+
+      return res.json({ ok: true, pdf: uploadedPdf.Location, photos: photoLinks });
+    });
+
+    doc.fontSize(16).fillColor('#002b5c').text('SGS - Laudo de Perdas de Cargas', { align: 'center' }).moveDown();
+    doc.fontSize(12).fillColor('#000');
+    doc.text(`Terminal: ${form.terminal || ''}`);
+    doc.text(`Prefixo Trem: ${form.prefixo || ''}`);
+    doc.text(`Data/Hora: ${form.dataHora || ''}`);
+    doc.text(`Nota Fiscal: ${form.notaFiscal || ''}`);
+    doc.text(`Produto: ${form.produto || ''}`);
+    doc.text(`Peso Origem: ${form.pesoOrigem || ''}`);
+    doc.text(`Peso Destino: ${form.pesoDestino || ''}`);
+    const perda = (parseFloat(form.pesoOrigem || 0) - parseFloat(form.pesoDestino || 0)).toFixed(2);
+    doc.text(`Perda Real: ${perda}`);
+    doc.text(`Responsável Cliente: ${form.respCliente || ''}`);
+    doc.text(`Responsável Ferrovia: ${form.respFerrovia || ''}`);
+
+    if (files && files.length > 0) {
+      doc.addPage();
+      doc.text('Fotos do Laudo:', { underline: true });
+      for (const f of files) {
+        try { doc.image(f.buffer, { fit: [400, 300], align: 'center' }); doc.moveDown(); } 
+        catch (e) { console.warn('Erro ao adicionar foto:', e.message); }
+      }
+    }
+    doc.end();
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Servidor rodando na porta ${PORT}`));
