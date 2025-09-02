@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laudos SGS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Laudo de Perdas de Cargas - SGS</h1>
+<form id="laudoForm" enctype="multipart/form-data">
+<label>Terminal:</label>
+<select name="terminal" required>
+<option value="">Selecione...</option>
+<option>TEG</option><option>TEAG</option><option>TES</option><option>ADM</option><option>TAC</option><option>T39</option>
+</select>
+<label>Prefixo Trem:</label><input type="text" name="prefixo">
+<label>Data/Hora:</label><input type="datetime-local" name="dataHora">
+<label>Nota Fiscal:</label><input type="text" name="notaFiscal">
+<label>Produto:</label>
+<select name="produto" required>
+<option value="">Selecione...</option>
+<option>AÇÚCAR</option><option>SOJA</option><option>MILHO</option><option>FARELO</option>
+</select>
+<label>Peso Origem (kg):</label><input type="number" step="0.01" name="pesoOrigem" required>
+<label>Peso Destino (kg):</label><input type="number" step="0.01" name="pesoDestino" required>
+<label>Responsável Cliente:</label><input type="text" name="respCliente">
+<label>Responsável Ferrovia:</label><input type="text" name="respFerrovia">
+<label>Fotos do Laudo:</label><input type="file" name="photos" id="photos" multiple accept="image/*" capture="environment">
+<button type="submit">Gerar Laudo</button>
+</form>
+<div id="resultado"></div>
+<script src="script.js"></script>
+</body>
+</html>
