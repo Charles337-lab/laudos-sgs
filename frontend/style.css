@@ -1,0 +1,14 @@
+document.getElementById('laudoForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  const pesoOrigem = parseFloat(form.pesoOrigem.value) || 0;
+  const pesoDestino = parseFloat(form.pesoDestino.value) || 0;
+  const perda = (pesoOrigem - pesoDestino).toFixed(2);
+  alert(`Perda Real calculada: ${perda} kg`);
+  const res = await fetch('/submit', { method:'POST', body:data });
+  const result = await res.json();
+  if (result.pdf) {
+    document.getElementById('resultado').innerHTML = `✅ Laudo gerado! PDF: <a href="${result.pdf}" target="_blank">Clique aqui</a>`;
+  } else { document.getElementById('resultado').textContent = 'Erro ao gerar laudo.'; }
+});
