@@ -1,0 +1,17 @@
+{
+  "name": "laudos-sgs",
+  "version": "1.0.0",
+  "description": "Sistema de Laudos de Perdas de Cargas - SGS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "SGS",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "multer": "^1.4.5",
+    "docx": "^9.0.2"
+  }
+}
